@@ -14,12 +14,21 @@ Garage (fit parts, edit the Fight Plan) → Arena (watch the automated fight at 
 
 ## Systems
 
-### 1. Deterministic battle simulation (`src/sim/`), built first, headless
+### 1. Deterministic battle simulation (`src/sim/`), done in milestone 1
 
-- Fixed 20 Hz ticks, integer or fixed-point math only. Use a seeded PRNG (for example mulberry32) and never call `Math.random`, `Date` or floats whose results depend on order.
-- Pure state: `simulate(a: Build, b: Build, seed) → { winner, ticks, events[] }`. The renderer only replays the `events` and interpolates. It never decides outcomes.
-- Mechanics: HP per part (parts can break off: arms stop attacking, broken legs slow movement), **heat** (abilities add heat; at the cap the mech stalls and vents), stamina and range bands (close, mid, far), plus armor and knockback.
-- Add Node scripts like Rites Below's `scripts/simulate.ts` and balance audits: round-robin every part combination, flag dominant builds, and check that a battle replays to identical events.
+- `simulate(left, right, seed, { record })` in `src/sim/simulate.ts` returns the winner (or a draw), the reason (`ko`, `doubleKo` or `timeout`), per-side stats for the results screen ("you overheated 3 times", "out of range for 40s"), and `events[]` for the renderer. With `record`, it also returns per-tick positions and heat.
+- Fixed 20 Hz ticks, integer math only, and a seeded mulberry32 PRNG (`src/sim/rng.ts`) used only for damage variance and hit location.
+- **Fairness:** both machines decide from the same snapshot each tick. Then self effects and attack rolls happen for both sides, then hits land, so the left side gets no first-move advantage. Mirror matches split 49.6% to the left.
+- Mechanics:
+  - HP for hull, arms, legs and back. Broken arms stop attacking, broken legs move at a third of their speed, and a broken back loses its ability.
+  - Heat from abilities and movement. A machine vents voluntarily at its Fight Plan threshold (immobile, 3× cooling, down to 25%). Reaching the cap means a 3 s overheat stall. Only aggressive stances will fire a shot that overheats them.
+  - Knockback scaled by leg stability (hooks pull), shields, dashes, coolant flushes, overclocks and repairs.
+  - A machine holds its preferred range clamped to what its working weapons can reach. Without this clamp, a melee build set to "far" never fights.
+  - **Sudden death:** arena walls close from 60 s to 75 s down to width 1000, and a 90 s timeout goes to the higher hull percentage.
+- Scripts:
+  - `npm run sim:check` checks byte-identical replays (forward and reverse order, with a frozen catalog), that recording doesn't change outcomes, that build codes round-trip into identical fights, invariants, mirror fairness, and a **golden replay hash** (`scripts/sim-golden.json`). Any change to how fights play out fails this check until you run `npm run sim:check -- --update-golden`. Mention it in the commit, because it changes how saved rival builds fight.
+  - `npm run balance` runs about 16k fights between random builds on both sides and reports a score (win 1, draw 0.5) per part and per Fight Plan option, fight length, timeouts and overheats. It flags anything outside 42–58%.
+- First-pass balance: average fight 25 s, 0.3% timeouts, 0.2% draws. Every part and plan option scores 41–58% except Guard Plate (59%, flagged). Overheats are rare (0.27 per fight) because the vent thresholds mostly prevent them. If heat should bite harder, raise ability heat or lower core cooling.
 
 ### 2. Parts catalog (`src/game/parts.ts`)
 
@@ -68,7 +77,7 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 
 ## Milestones
 
-1. **Sim core:** parts and Fight Plan types, `simulate()`, determinism and balance scripts. *Done when:* headless round-robins run and replays match byte for byte.
+1. ✅ **Sim core** (done 2026-12-05): parts and Fight Plan types, `simulate()`, determinism and balance scripts. *Done when:* headless round-robins run and replays match byte for byte.
 2. **Arena renderer:** part rig, event replay, effects, 1×/2× speed and pause.
 3. **Garage:** slot picker, live preview, Fight Plan editor, saves.
 4. **League:** weekly gauntlet, results screen with loss explanations, score submission with build codes.

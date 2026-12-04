@@ -26,8 +26,11 @@ Checks to run before calling a task done:
 ```sh
 npm run typecheck
 npm run lint
+npm run sim:check   # battle determinism, fairness and golden replay hash
 npx expo-doctor
 ```
+
+`npm run balance` runs the round-robin balance audit for the battle sim (see docs/PLAN.md).
 
 Add dependencies with `npx expo install <package>`. `ios/` is generated (Continuous Native Generation); configure native behavior in `app.json`.
 
