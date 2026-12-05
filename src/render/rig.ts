@@ -64,7 +64,11 @@ export function rigAnchors(build: Build) {
   };
 }
 
-export function drawMech(p: Painter, build: Build, pose: Pose) {
+/** Per-part displacement for garage swaps: a part can fly off or bolt on alone. */
+export type PartOffset = { dx: number; dy: number; rot: number };
+export type PartOffsets = Partial<Record<'hull' | 'arms' | 'legs' | 'back', PartOffset>>;
+
+export function drawMech(p: Painter, build: Build, pose: Pose, offsets: PartOffsets = {}) {
   const paint = PAINTS[build.paint] ?? PAINTS[0];
   const a = rigAnchors(build);
   const flash = pose.flash;
@@ -80,19 +84,26 @@ export function drawMech(p: Painter, build: Build, pose: Pose) {
     p.translate(0, pose.collapse * 10);
     p.rotate(-pose.collapse * 28, -a.halfW, 0);
   }
+  const part = (key: keyof PartOffsets, pivotX: number, pivotY: number, dy: number, draw: () => void) => {
+    const o = offsets[key];
+    p.save();
+    p.translate(0, dy);
+    if (o) {
+      p.translate(o.dx, o.dy);
+      if (o.rot) p.rotate(o.rot, pivotX, pivotY);
+    }
+    draw();
+    p.restore();
+  };
+  const body = slump + bob;
+  const hullMid = (a.top + a.hipY) / 2;
 
   // Far side first.
-  drawBack(p, build.back, a, pose, metal, slump + bob);
-  drawLegs(p, build.legs, a, pose, pc, metal, 'far');
-  p.save();
-  p.translate(0, slump + bob);
-  drawHull(p, build.hull, a, pose, pc);
-  p.restore();
-  drawLegs(p, build.legs, a, pose, pc, metal, 'near');
-  p.save();
-  p.translate(0, slump + bob);
-  drawArm(p, build.arms, a, pose, pc, metal);
-  p.restore();
+  part('back', a.backSocket.x, a.backSocket.y, 0, () => drawBack(p, build.back, a, pose, metal, body));
+  part('legs', 0, a.hipY, 0, () => drawLegs(p, build.legs, a, pose, pc, metal, 'far'));
+  part('hull', 0, hullMid, body, () => drawHull(p, build.hull, a, pose, pc));
+  part('legs', 0, a.hipY, 0, () => drawLegs(p, build.legs, a, pose, pc, metal, 'near'));
+  part('arms', a.shoulder.x, a.shoulder.y, body, () => drawArm(p, build.arms, a, pose, pc, metal));
   p.restore();
 }
 

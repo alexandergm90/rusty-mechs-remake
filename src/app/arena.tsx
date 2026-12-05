@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PRESETS } from '@/game/presets';
+import { useProfile } from '@/state/ProfileProvider';
 import { UI } from '@/render/palette';
 import { buildTimeline } from '@/render/timeline';
 import { TICKS_PER_SECOND, simulate, type SideStats } from '@/sim/simulate';
@@ -28,7 +29,12 @@ function explain(stats: SideStats): string[] {
 
 export default function Arena() {
   const params = useLocalSearchParams<{ left?: string; right?: string; seed?: string }>();
-  const left = PRESETS[pick(params.left, 0)];
+  const { profile } = useProfile();
+  // `left` picks a preset for testing; by default the player's saved machine fights.
+  const left = useMemo(
+    () => (params.left === undefined ? profile : PRESETS[pick(params.left, 0)]),
+    [params.left, profile],
+  );
   const right = PRESETS[pick(params.right, 1)];
   const [seed, setSeed] = useState(() => Number(params.seed) || Math.floor(Math.random() * 2 ** 31));
   const [paused, setPaused] = useState(false);
@@ -78,6 +84,10 @@ export default function Arena() {
             <Control label="Replay" onPress={replay} />
             <Control label="Rematch" onPress={rematch} accent />
           </View>
+          <View style={styles.resultButtons}>
+            <Control label="Tune Fight Plan" onPress={() => router.push('/plan')} />
+            <Control label="Garage" onPress={() => router.dismissTo('/')} />
+          </View>
         </View>
       )}
     </View>
@@ -113,5 +123,5 @@ const styles = StyleSheet.create({
   resultTitle: { color: UI.gold, fontSize: 32, fontWeight: '900', textAlign: 'center' },
   resultSub: { color: UI.textDim, fontSize: 14, textAlign: 'center', marginBottom: 6 },
   resultLine: { color: UI.text, fontSize: 15 },
-  resultButtons: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  resultButtons: { flexDirection: 'row', gap: 10, marginTop: 10 },
 });

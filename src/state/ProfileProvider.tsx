@@ -1,0 +1,50 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import type { Build } from '@/game/buildCode';
+import { DEFAULT_PROFILE, loadProfile, saveProfile, type Profile } from '@/game/profile';
+
+type ProfileContext = {
+  profile: Profile;
+  ready: boolean;
+  setBuild: (update: (b: Build) => Build) => void;
+};
+
+const Context = createContext<ProfileContext | null>(null);
+
+/** Loads the saved machine once and writes every change back (latest write wins). */
+export function ProfileProvider({ children }: { children: ReactNode }) {
+  const [profile, setProfile] = useState(DEFAULT_PROFILE);
+  const [ready, setReady] = useState(false);
+  const loaded = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadProfile().then((p) => {
+      if (cancelled) return;
+      setProfile(p);
+      loaded.current = true;
+      setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    // Never overwrite the save with defaults before it has loaded.
+    if (loaded.current) saveProfile(profile).catch(() => {});
+  }, [profile]);
+
+  const setBuild = useCallback((update: (b: Build) => Build) => {
+    setProfile((p) => ({ ...p, build: update(p.build) }));
+  }, []);
+
+  const value = useMemo(() => ({ profile, ready, setBuild }), [profile, ready, setBuild]);
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+
+export function useProfile(): ProfileContext {
+  const ctx = useContext(Context);
+  if (!ctx) throw new Error('useProfile must be used inside ProfileProvider');
+  return ctx;
+}

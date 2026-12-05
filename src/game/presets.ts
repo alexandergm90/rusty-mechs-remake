@@ -1,8 +1,8 @@
 import type { Build } from './buildCode';
 
 /**
- * Named starter and rival machines used by the arena until the garage
- * (milestone 3) and league (milestone 4) exist. Field values index the
+ * Named machines: index 0 is the player's starter, the rest are the rivals
+ * offered until the league (milestone 5) exists. Field values index the
  * tables in parts.ts and fightPlan.ts.
  */
 export type Preset = { name: string; build: Build };

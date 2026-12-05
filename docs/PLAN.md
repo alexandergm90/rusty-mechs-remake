@@ -64,9 +64,19 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 - **Effects:** sparks and impact flashes scaled by damage, damage numbers (BLOCK for shielded hits), rivet tracers, mortar arcs and blasts, limbs flying off with gravity, shield plates, FLUSH / OVERCLOCK / repair callouts, venting steam, overheat smoke and glow, screen shake on heavy hits, a crowd that jumps on big hits, and READY / FIGHT! / SUDDEN DEATH / K.O. / TIME! banners.
 - **HUD:** names, HP bars, the fight clock (red in sudden death), and two heat dials with each mech's vent threshold notch and HEAT / VENTING / OVERHEAT labels.
 - **Snapshots:** `npm run snapshot -- --left 0 --right 1 --seed 7` writes PNG frames to `.snapshots/` (gitignored), using CanvasKit, the same Skia engine as the app. Use it to check rendering without a device.
-- **Still to do:** the art is procedural placeholder shapes. Pixel-art sprites from the concept sheet can replace each part's drawing without touching attachment points or replay logic. Sound and haptics are milestone 6.
+- **Still to do:** the art is procedural placeholder shapes. Pixel-art sprites from the concept sheet can replace each part's drawing without touching attachment points or replay logic. Sound is milestone 7.
 
-### 5. Weekly League and rivals
+### 5. Garage (`src/app/index.tsx`, `src/render/garage.ts`), done in milestone 3
+
+- **Stage:** an animated workshop drawn through the same `Painter` and rig as the arena: brick wall, window light shaft with drifting dust, banner, tool rack, a crane hook, and a turntable with scrolling hazard stripes. `src/ui/GarageView.tsx` runs the loop only while the screen is focused.
+- **Part swaps:** the old part flies off and the new one drops onto its attachment point with a bounce, sparks and a little shake. The crane carries hulls and legs, a hull swap bursts steam, and paint sprays a mist. A haptic clank lands with the part. Swaps queue so rapid taps still read.
+- **Flexes:** tap a part on the machine to see it work: arm attack, walking legs, a core heat pulse with steam, a hull wobble with glints, and back recoil, boost or shield. `drawMech` takes per-part offsets so the garage can move single parts.
+- **Comparison:** each slot tab shows part cards with a live preview of your machine wearing that part, a blurb (`partInfo.ts`), and stats from `stats.ts` with ▲/▼ against the fitted part. A summary line shows load or overload, DPS, and whether heat is stable or how soon nonstop attacks overheat.
+- **Fight Plan editor** (`src/app/plan.tsx`): stance, preferred range (with your weapon reach), vent threshold, ability priority reordering, and the low-hull rule. Each option explains itself in the same numbers the sim uses (`planInfo.ts`).
+- **Saves:** `ProfileProvider` loads the machine from AsyncStorage once and writes every change back as its 16-hex build code (`profile.ts`). The layout waits for the load so the default machine never flashes.
+- **Arena flow:** Enter Arena opens a rival picker (`src/app/rivals.tsx`) of the preset machines; the arena fights with your saved machine and its result card offers Tune Fight Plan and Garage. The Weekly League replaces the picker in milestone 5.
+
+### 6. Weekly League and rivals
 
 - The **league gauntlet** is a ladder of seeded opponents generated from the week number, so everyone faces the same rounds each week. A run ends at the first loss. The score is the **highest round reached**.
 - Boards (`src/game/rankings.ts`): `bestround` (all time) and `weekly` (recurring, Monday 00:00 UTC). Use the Game Center dashboard plus an in-app League screen with Global and Friends tabs.
@@ -74,11 +84,11 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 - Caveat: Game Center keeps the context of the player's best submission, so a rival's visible build is the one that set their best round. That is the right one to show.
 - Friends tab: Apple asks for friends-list consent (`NSGKFriendListUsageDescription` is set). Handle `friendsDenied` with a short explanation.
 
-### 6. Progression and saves
+### 7. Progression and saves
 
 - Earn scrap from league runs and challenges, and unlock parts and paint. Save locally with AsyncStorage (same pattern as Rites Below's save queue: write first, then queue Game Center). There is no cloud save.
 
-### 7. In-app purchases (later, after the core is fun)
+### 8. In-app purchases (later, after the core is fun)
 
 - Port Rites Below's StoreKit 2 module (`modules/rites-game-center/ios/RitesStoreModule.swift`) once the core loop works.
 - Keep the boards fair: sell **paint schemes and cosmetic part skins**, a supporter pack, and extra Fight Plan preset slots. Don't sell parts that raise stats, because a rival's machine must be beatable by engineering alone. Avoid random paid rewards (Apple requires disclosed odds).
@@ -87,11 +97,12 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 
 1. ✅ **Sim core** (done 2026-12-05): parts and Fight Plan types, `simulate()`, determinism and balance scripts. *Done when:* headless round-robins run and replays match byte for byte.
 2. ✅ **Arena renderer** (done 2026-12-05): part rig, event replay, effects, 1×/2× speed and pause.
-3. **Garage:** slot picker, live preview, Fight Plan editor, saves.
-4. **League:** weekly gauntlet, results screen with loss explanations, score submission with build codes.
-5. **Rivals:** League screen (Global/Friends), Inspect Rival, Challenge.
-6. **Feel:** audio, haptics, onboarding fight, accessibility (reduce motion).
-7. **IAP and store:** cosmetics, store listing, screenshots, App Store Connect leaderboards, TestFlight.
+3. ✅ **Garage** (done 2026-12-05): animated workshop, part swaps and flexes, part comparison, Fight Plan editor, saves.
+4. **Visual polish:** sprite art for every part (cut from the concept sheet or Unity exports) on the existing attachment points, richer arena and garage effects, screen transitions. Planned before the league because the look is what sells the game.
+5. **League:** weekly gauntlet, results screen with loss explanations, score submission with build codes.
+6. **Rivals:** League screen (Global/Friends), Inspect Rival, Challenge.
+7. **Feel:** audio, haptics, onboarding fight, accessibility (reduce motion).
+8. **IAP and store:** cosmetics, store listing, screenshots, App Store Connect leaderboards, TestFlight.
 
 ## Open decisions
 
