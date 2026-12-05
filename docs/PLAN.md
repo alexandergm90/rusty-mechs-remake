@@ -51,12 +51,20 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 - "Different strategies against different opponents" is a local feature: saved plan presets the player picks per rival. Only the active build is encoded.
 - 11 reserved bits are left for v2 (for example a second conditional rule). When they are used, bump `BUILD_VERSION`, keep decoding v1, and make older apps say "Update to challenge this machine."
 
-### 4. Art and animation (`src/render/`)
+### 4. Art and animation (`src/render/`), arena done in milestone 2
 
-- Same stack as Rites Below: **@shopify/react-native-skia** draws the arena in a `requestAnimationFrame` loop, with sprites cached as `SkPicture`s. React Native `Animated` handles UI motion, **expo-haptics** gives impact feedback, and **expo-audio** plays sound. Reanimated and Gesture Handler come with the template and can drive garage drag and rotate gestures.
-- Mechs are rigs of independently animated parts on predefined attachment points: hull root → arm, leg, back sockets. Animation is procedural (bob, recoil, piston extend, limb swing), not frame sequences. This avoids the animation problems of the original Unity version.
-- The same rig and assets render the garage (large) and the arena (small). Effects such as steam, sparks, hit flashes, screen shake, broken-off parts and heat glow are Skia particles driven by sim events.
-- Pixel-art direction from the concept sheet, with slightly simpler production sprites.
+- **Layers:**
+  - `timeline.ts` turns a recorded `SimResult` into per-tick arrays (positions, heat, hull HP, broken limbs, vent and overheat status, distance walked).
+  - `arena.ts` draws a whole frame from `(timeline, t)`: follow camera, parallax factory backdrop, crowd, end walls and closing press walls, mechs, effects and HUD.
+  - `rig.ts` draws a mech.
+  - All drawing goes through the small `Painter` interface (`painter.ts`). `skiaPainter.ts` implements it for the app, and `scripts/snapshot.ts` implements it with CanvasKit in Node.
+  - `src/ui/ArenaView.tsx` runs a `requestAnimationFrame` loop that records each frame as an `SkPicture`, the same approach as Rites Below.
+- **Replay only:** the renderer never decides outcomes. Because the whole fight is known up front, effects can start before their event: melee wind-ups begin 0.2 s before the hit, and mortar shells launch 0.5 s before they land. Steam and smoke spawn on a fixed time grid, and the camera averages past targets, so a paused frame never flickers.
+- **Rig:** procedural parts on attachment points (hip height from the legs, shoulder, back socket, core window and vent from the hull), facing +x and mirrored for the right side. Animation covers walk cycles from distance walked, tread cleats, a punch / hammer swing / hook extend / gun recoil cycle, mortar recoil, booster flame, hit flash, overheat slump with a red visor, a core window that glows with heat, scorch marks below 65% hull, and a knock-out crumple. `rigAnchors()` exposes the attachment points for effects and future garage hotspots. `src/ui/MechPreview.tsx` already draws the same rig at garage scale.
+- **Effects:** sparks and impact flashes scaled by damage, damage numbers (BLOCK for shielded hits), rivet tracers, mortar arcs and blasts, limbs flying off with gravity, shield plates, FLUSH / OVERCLOCK / repair callouts, venting steam, overheat smoke and glow, screen shake on heavy hits, a crowd that jumps on big hits, and READY / FIGHT! / SUDDEN DEATH / K.O. / TIME! banners.
+- **HUD:** names, HP bars, the fight clock (red in sudden death), and two heat dials with each mech's vent threshold notch and HEAT / VENTING / OVERHEAT labels.
+- **Snapshots:** `npm run snapshot -- --left 0 --right 1 --seed 7` writes PNG frames to `.snapshots/` (gitignored), using CanvasKit, the same Skia engine as the app. Use it to check rendering without a device.
+- **Still to do:** the art is procedural placeholder shapes. Pixel-art sprites from the concept sheet can replace each part's drawing without touching attachment points or replay logic. Sound and haptics are milestone 6.
 
 ### 5. Weekly League and rivals
 
@@ -78,7 +86,7 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 ## Milestones
 
 1. ✅ **Sim core** (done 2026-12-05): parts and Fight Plan types, `simulate()`, determinism and balance scripts. *Done when:* headless round-robins run and replays match byte for byte.
-2. **Arena renderer:** part rig, event replay, effects, 1×/2× speed and pause.
+2. ✅ **Arena renderer** (done 2026-12-05): part rig, event replay, effects, 1×/2× speed and pause.
 3. **Garage:** slot picker, live preview, Fight Plan editor, saves.
 4. **League:** weekly gauntlet, results screen with loss explanations, score submission with build codes.
 5. **Rivals:** League screen (Global/Friends), Inspect Rival, Challenge.

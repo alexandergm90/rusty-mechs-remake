@@ -31,6 +31,9 @@ npx expo-doctor
 ```
 
 `npm run balance` runs the round-robin balance audit for the battle sim (see docs/PLAN.md).
+`npm run snapshot` renders arena frames to PNG in `.snapshots/` with CanvasKit, so you can check rendering without a device.
+
+`npm run typecheck` first regenerates Expo Router's route types (`scripts/route-types.js`), so it works on a fresh clone. Running `npx tsc --noEmit` directly needs `.expo/types` from an earlier `npm run typecheck` or `expo start`.
 
 Add dependencies with `npx expo install <package>`. `ios/` is generated (Continuous Native Generation); configure native behavior in `app.json`.
 
