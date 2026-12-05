@@ -7,6 +7,8 @@ type ProfileContext = {
   profile: Profile;
   ready: boolean;
   setBuild: (update: (b: Build) => Build) => void;
+  /** Renames the machine (trimmed, at most 16 characters; blank keeps the old name). */
+  setName: (name: string) => void;
 };
 
 const Context = createContext<ProfileContext | null>(null);
@@ -39,7 +41,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile((p) => ({ ...p, build: update(p.build) }));
   }, []);
 
-  const value = useMemo(() => ({ profile, ready, setBuild }), [profile, ready, setBuild]);
+  const setName = useCallback((name: string) => {
+    const clean = name.trim().slice(0, 16);
+    if (clean) setProfile((p) => ({ ...p, name: clean }));
+  }, []);
+
+  const value = useMemo(() => ({ profile, ready, setBuild, setName }), [profile, ready, setBuild, setName]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

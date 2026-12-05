@@ -4,9 +4,19 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { UI } from '@/render/palette';
+import { feel } from '@/services/feel';
+import { playSound } from '@/services/sound';
 
-export const tick = () => Haptics.selectionAsync().catch(() => {});
-export const clank = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+/** Light UI feedback: a selection haptic and a soft click. */
+export const tick = () => {
+  if (feel.haptics) Haptics.selectionAsync().catch(() => {});
+  playSound('tick', 0.35);
+};
+/** Heavier feedback for big buttons and parts landing. */
+export const clank = () => {
+  if (feel.haptics) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  playSound('clank', 0.5);
+};
 
 export function BigButton({ label, onPress, style }: { label: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
   return (

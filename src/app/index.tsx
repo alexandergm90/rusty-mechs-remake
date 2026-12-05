@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { partStats, summarize, type Stat } from '@/game/stats';
 import { FLEX_TIME, SWAP_LAND, SWAP_TIME, type GarageAnim, type GarageSlot } from '@/render/garage';
 import { PAINTS, UI } from '@/render/palette';
 import { useProfile } from '@/state/ProfileProvider';
+import { useSettings } from '@/state/SettingsProvider';
 import { GarageView, garageNow } from '@/ui/GarageView';
 import { BigButton, clank, kit, tick } from '@/ui/kit';
 import { MechPreview } from '@/ui/MechPreview';
@@ -19,6 +20,7 @@ type Tab = Slot | 'paint';
 export default function Garage() {
   const { width, height } = useWindowDimensions();
   const { profile, setBuild } = useProfile();
+  const { settings } = useSettings();
   const build = profile.build;
   const [tab, setTab] = useState<Tab>('arms');
   const [anims, setAnims] = useState<GarageAnim[]>([]);
@@ -48,15 +50,23 @@ export default function Garage() {
     tick();
   };
 
+  // First launch: meet the machine and watch the tutorial fight first.
+  if (!settings.onboarded) return <Redirect href="/welcome" />;
+
   const stageH = Math.round(Math.min(width * 0.95, height * 0.4));
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Text style={styles.logo}>RUSTY MECHS</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/rivals')} style={styles.league}>
-          <Text style={styles.leagueText}>Practice</Text>
-        </Pressable>
+        <View style={styles.headerButtons}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/rivals')} style={styles.league}>
+            <Text style={styles.leagueText}>Practice</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.league}>
+            <Text style={styles.leagueText}>⚙</Text>
+          </Pressable>
+        </View>
       </View>
 
       <GarageView width={width} height={stageH} build={build} anims={anims} onTapPart={flex} />
@@ -174,6 +184,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: UI.panelDark },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 6 },
   logo: { color: '#e8763a', fontSize: 26, fontWeight: '900', letterSpacing: 1.5 },
+  headerButtons: { flexDirection: 'row', gap: 8 },
   league: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, backgroundColor: UI.panel, borderWidth: 2, borderColor: UI.panelEdge },
   leagueText: { color: UI.gold, fontSize: 15, fontWeight: '900' },
   nameplate: { alignItems: 'center', marginTop: -6 },

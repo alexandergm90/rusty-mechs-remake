@@ -60,7 +60,8 @@ function socket(build: Build, slot: GarageSlot) {
   }
 }
 
-export function drawGarage(p: Painter, w: number, h: number, build: Build, anims: readonly GarageAnim[], t: number) {
+/** `still` (reduce motion) drops the screen shake. */
+export function drawGarage(p: Painter, w: number, h: number, build: Build, anims: readonly GarageAnim[], t: number, still = false) {
   const L = garageLayout(w, h);
   const s = w / 390;
   const swap = [...anims].reverse().find((a) => a.kind === 'swap' && t - a.start < SWAP_TIME) as
@@ -115,7 +116,7 @@ export function drawGarage(p: Painter, w: number, h: number, build: Build, anims
   }
 
   p.save();
-  if (shake) p.translate((noise(Math.floor(t * 60)) - 0.5) * shake * 2 * s, (noise(Math.floor(t * 60) + 7) - 0.5) * shake * s);
+  if (shake && !still) p.translate((noise(Math.floor(t * 60)) - 0.5) * shake * 2 * s, (noise(Math.floor(t * 60) + 7) - 0.5) * shake * s);
   drawWorkshop(p, w, h, L, t, s);
   drawHook(p, L, shown, t, hookTo, s);
   drawTurntable(p, L, t, s);

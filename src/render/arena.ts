@@ -38,7 +38,7 @@ function cameraTarget(tl: Timeline, t: number) {
 }
 
 /** Averages a few past targets: smooth, and identical every time for the same t. */
-function camera(tl: Timeline, t: number, view: View): Camera {
+function camera(tl: Timeline, t: number, view: View, still = false): Camera {
   let cx = 0;
   let vw = 0;
   const taps = [0, 0.12, 0.24, 0.36, 0.48];
@@ -59,22 +59,27 @@ function camera(tl: Timeline, t: number, view: View): Camera {
     if (e.type === 'ko') shake = Math.max(shake, 10 * (1 - (tick - e.t) / 5));
   }
   const n = Math.floor(tick);
+  if (still) shake = 0;
   return { cx, vw, shakeX: (noise(n * 2) - 0.5) * shake * view.s, shakeY: (noise(n * 2 + 1) - 0.5) * shake * view.s };
 }
 
-export type FrameInfo = { names: readonly [string, string] };
+export type FrameInfo = {
+  names: readonly [string, string];
+  /** Accessibility: no screen shake or jumping crowd. */
+  reduceMotion?: boolean;
+};
 
 /** Draws one complete frame at `t` seconds (negative t shows the intro). */
 export function drawFrame(p: Painter, view: View, tl: Timeline, t: number, info: FrameInfo) {
   const time = Math.max(0, t);
   const frame = sample(tl, time);
-  const cam = camera(tl, time, view);
+  const cam = camera(tl, time, view, info.reduceMotion);
   const toScreen = (x: number) => view.w / 2 + (x - cam.cx) * (view.w / cam.vw) + cam.shakeX;
   const rigScale = (MECH_WORLD_WIDTH / RIG_WIDTH) * (view.w / cam.vw);
 
   p.save();
   p.translate(0, cam.shakeY);
-  drawBackground(p, view, cam, tl, frame);
+  drawBackground(p, view, cam, tl, frame, info.reduceMotion);
   drawWalls(p, view, frame, toScreen);
   for (const side of [0, 1] as const) drawShadow(p, view, toScreen(frame.sides[side].x), rigScale);
   // Draw the attacker of the latest hit last so strikes overlap the target.
@@ -140,7 +145,7 @@ function pose(tl: Timeline, frame: Frame, side: Side, t: number): Pose {
 
 // ---------------------------------------------------------------- background
 
-function drawBackground(p: Painter, view: View, cam: Camera, tl: Timeline, frame: Frame) {
+function drawBackground(p: Painter, view: View, cam: Camera, tl: Timeline, frame: Frame, still = false) {
   const { w, s, groundY } = view;
   // Back wall.
   p.rect(0, 0, w, groundY, '#2a2230');
@@ -188,7 +193,7 @@ function drawBackground(p: Painter, view: View, cam: Camera, tl: Timeline, frame
   const crowdY = groundY - 46 * s;
   for (let i = 0; i < 22; i++) {
     const cx = (((i * 23 * s + par(0.75)) % (w + 40 * s)) + w + 40 * s) % (w + 40 * s) - 20 * s;
-    const jump = cheer * (noise(i * 7 + Math.floor(frame.tick / 3)) * 8 * s);
+    const jump = still ? 0 : cheer * (noise(i * 7 + Math.floor(frame.tick / 3)) * 8 * s);
     const hy = crowdY - noise(i) * 10 * s - jump;
     p.circle(cx, hy, 7 * s, '#1a1420');
     p.rect(cx - 9 * s, hy + 5 * s, 18 * s, 40 * s, '#1a1420');

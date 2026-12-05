@@ -64,7 +64,9 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 - **Effects:** sparks and impact flashes scaled by damage, damage numbers (BLOCK for shielded hits), rivet tracers, mortar arcs and blasts, limbs flying off with gravity, shield plates, FLUSH / OVERCLOCK / repair callouts, venting steam, overheat smoke and glow, screen shake on heavy hits, a crowd that jumps on big hits, and READY / FIGHT! / SUDDEN DEATH / K.O. / TIME! banners.
 - **HUD:** names, HP bars, the fight clock (red in sudden death), and two heat dials with each mech's vent threshold notch and HEAT / VENTING / OVERHEAT labels.
 - **Snapshots:** `npm run snapshot -- --left 0 --right 1 --seed 7` writes PNG frames to `.snapshots/` (gitignored), using CanvasKit, the same Skia engine as the app. Use it to check rendering without a device.
-- **Sprites:** every part piece (`hull/0/body`, `legs/1/upper`, …) can be a sprite drawn into the same box or bone the shapes use. Pieces without art fall back to the shapes, so art lands piece by piece. Paint stays live: panels drawn in key green become a mask the game tints with the paint scheme. The art is drawn in Codex to `docs/ART_SPEC.md` and imported with `npm run art:import`; `src/render/spriteStore.ts` loads it at startup. Sound is milestone 7.
+- **Sprites:** every part piece (`hull/0/body`, `legs/1/upper`, …) can be a sprite drawn into the same box or bone the shapes use. Pieces without art fall back to the shapes, so art lands piece by piece. Paint stays live: panels drawn in key green become a mask the game tints with the paint scheme. The art is drawn in Codex to `docs/ART_SPEC.md` and imported with `npm run art:import`; `src/render/spriteStore.ts` loads it at startup.
+- **Sound and haptics** (milestone 7): `src/render/cues.ts` turns a recorded fight's events into timed cues (bell, punches, hammer and mortar impacts, rivets, hooks, blocks, breaks, steam, overheat alarm, closing walls, crowd cheers, KO, win/lose sting), the same way effects are derived. Mortar launches play 0.5 s before the shell lands. The arena fires cues as playback passes them (`ArenaView` `onAdvance`), so pausing, 2× and Restart stay in sync. Your machine's heavy hits, broken parts, overheats and the KO add haptics, rate-limited. `src/services/sound.ts` keeps small pools of `expo-audio` players so repeats overlap; effects mix with the player's music and follow the silent switch.
+- The 20 sounds are **procedural placeholders** from `npm run audio:synth` (`scripts/audio/synth.ts`, about 640 KB of WAV). Replace any file in `assets/audio/` with a real sound of the same name.
 
 ### 5. Garage (`src/app/index.tsx`, `src/render/garage.ts`), done in milestone 3
 
@@ -94,6 +96,13 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 - Caveat: Game Center keeps the context of the player's best submission, so a rival's visible build is the one that set their best round. That is the right one to show.
 - Friends tab: Apple asks for friends-list consent (`NSGKFriendListUsageDescription` is set). Handle `friendsDenied` with a short explanation.
 
+### Feel and accessibility (milestone 7)
+
+- **Settings** (`src/app/settings.tsx`, `SettingsProvider`): machine name, sound effects, haptics, and motion (Like iOS / Reduced / Full). Values also live in `src/services/feel.ts` for code outside React (UI haptics in `kit.tsx`, sounds, the garage loop).
+- **Reduce motion:** no screen shake in the arena or garage, the crowd doesn't jump, and screens fade instead of sliding. "Like iOS" follows the system setting live.
+- **Onboarding:** the first launch redirects the garage to `src/app/welcome.tsx` (meet and name the machine), then a scripted first fight (`src/game/tutorial.ts`): the starter machine against Rustbucket on a fixed seed, a 20 s KO win with a vent and real damage. Five callouts pause the fight on its own events (it fights on its own, hull, the enemy's mortar, weapons firing, heat and venting). The result card sends the player into the garage. Settings can replay it.
+- Buttons and part taps click and clank through the same sound service.
+
 ### 7. Progression and saves
 
 - Earn scrap from league runs and challenges, and unlock parts and paint. Save locally with AsyncStorage (same pattern as Rites Below's save queue: write first, then queue Game Center). There is no cloud save.
@@ -114,7 +123,7 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
    - Then: effects, lighting and screen transitions tuned to the final art.
 5. ✅ **League** (done 2026-12-05): weekly gauntlet with league plating, league screen, results with loss explanations and fixes, score submission with build codes.
 6. ✅ **Rivals** (done 2026-12-05): Leaderboards screen (week/all time, Global/Friends), Inspect Rival, Challenge with remembered wins.
-7. **Feel:** audio, haptics, onboarding fight, accessibility (reduce motion).
+7. ✅ **Feel** (done 2026-12-05): fight sounds (procedural placeholders) and haptics synced to playback, settings with machine rename, reduce motion, welcome screen and a scripted tutorial fight.
 8. **IAP and store:** cosmetics, store listing, screenshots, App Store Connect leaderboards, TestFlight.
 
 ## Open decisions

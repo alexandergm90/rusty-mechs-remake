@@ -36,6 +36,8 @@ npx expo-doctor
 
 `npm run league` prints this week's league gauntlet and how far machines get through it, for tuning the curve in `src/game/league.ts`. `npm run league:pool` regenerates the ranked opponent pool (about a minute). Add `--round N` to `npm run snapshot` to render a league round.
 
+`npm run audio:synth` regenerates the placeholder sound effects in `assets/audio/`. Replace any WAV with a real sound of the same name.
+
 `npm run art:import` turns PNGs in `art/incoming/` into part sprites (see docs/ART_SPEC.md).
 
 `npm run typecheck` first regenerates Expo Router's route types (`scripts/route-types.js`), so it works on a fresh clone. Running `npx tsc --noEmit` directly needs `.expo/types` from an earlier `npm run typecheck` or `expo start`.

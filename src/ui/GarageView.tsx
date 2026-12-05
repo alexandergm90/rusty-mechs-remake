@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import type { Build } from '@/game/buildCode';
 import { drawGarage, hitSlot, type GarageAnim } from '@/render/garage';
 import { SkiaPainter } from '@/render/skiaPainter';
+import { feel } from '@/services/feel';
 
 type Props = {
   width: number;
@@ -34,7 +35,7 @@ export function GarageView({ width, height, build, anims, onTapPart }: Props) {
     const loop = () => {
       const rec = Skia.PictureRecorder();
       const canvas = rec.beginRecording(Skia.XYWHRect(0, 0, width, height));
-      drawGarage(new SkiaPainter(canvas), width, height, live.current.build, live.current.anims, garageNow());
+      drawGarage(new SkiaPainter(canvas), width, height, live.current.build, live.current.anims, garageNow(), feel.reduceMotion);
       setPic(rec.finishRecordingAsPicture());
       raf = requestAnimationFrame(loop);
     };
