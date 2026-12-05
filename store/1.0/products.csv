@@ -1,0 +1,5 @@
+reference,product_id,type,en-US name,en-US description,review notes,proposed USD
+Foundry Paints,com.rustymechs.game.paints.foundry,Non-consumable,Foundry Paints,"Navy, bone, plum and black iron paint schemes.",Garage > Paint tab. Four swatches unlock. Restorable.,1.99
+Hazard Paints,com.rustymechs.game.paints.hazard,Non-consumable,Hazard Paints,"Teal, mustard, white enamel and hazard yellow paint schemes.",Garage > Paint tab. Four swatches unlock. Restorable.,1.99
+Plan Workshop,com.rustymechs.game.planslots,Non-consumable,Plan Workshop,Save 6 more Fight Plans and switch between them.,Garage > Fight Plan > Saved plans grows from 2 to 8 slots. Restorable.,2.99
+Supporter Pack,com.rustymechs.game.supporter,Non-consumable,Supporter Pack,Both paint packs and the Plan Workshop.,Unlocks all three items above. Restorable.,4.99

@@ -11,6 +11,8 @@ import { FLEX_TIME, SWAP_LAND, SWAP_TIME, type GarageAnim, type GarageSlot } fro
 import { PAINTS, UI } from '@/render/palette';
 import { useProfile } from '@/state/ProfileProvider';
 import { useSettings } from '@/state/SettingsProvider';
+import { useShop } from '@/state/ShopProvider';
+import { productForPaint } from '@/game/shop';
 import { GarageView, garageNow } from '@/ui/GarageView';
 import { BigButton, clank, kit, tick } from '@/ui/kit';
 import { MechPreview } from '@/ui/MechPreview';
@@ -21,6 +23,7 @@ export default function Garage() {
   const { width, height } = useWindowDimensions();
   const { profile, setBuild } = useProfile();
   const { settings } = useSettings();
+  const { unlocks } = useShop();
   const build = profile.build;
   const [tab, setTab] = useState<Tab>('arms');
   const [anims, setAnims] = useState<GarageAnim[]>([]);
@@ -100,17 +103,20 @@ export default function Garage() {
       <View style={styles.parts}>
         {tab === 'paint' ? (
           <View style={styles.swatches}>
-            {PAINTS.map((p, i) => (
-              <Pressable
-                key={i}
-                accessibilityRole="button"
-                accessibilityLabel={`Paint ${i + 1}`}
-                accessibilityState={{ selected: build.paint === i }}
-                onPress={() => equip('paint', i)}
-                style={[styles.swatch, { backgroundColor: p.base, borderColor: build.paint === i ? UI.gold : p.dark }]}>
-                <View style={[styles.swatchTrim, { backgroundColor: p.trim }]} />
-              </Pressable>
-            ))}
+            {PAINTS.map((p, i) => {
+              const open = unlocks.paints(i);
+              return (
+                <Pressable
+                  key={i}
+                  accessibilityRole="button"
+                  accessibilityLabel={open ? `Paint ${i + 1}` : `Paint ${i + 1}, in ${productForPaint(i)?.name ?? 'the shop'}`}
+                  accessibilityState={{ selected: build.paint === i }}
+                  onPress={() => (open ? equip('paint', i) : router.push('/shop'))}
+                  style={[styles.swatch, { backgroundColor: p.base, borderColor: build.paint === i ? UI.gold : p.dark }, !open && styles.swatchLocked]}>
+                  {open ? <View style={[styles.swatchTrim, { backgroundColor: p.trim }]} /> : <Text style={styles.lock}>🔒</Text>}
+                </Pressable>
+              );
+            })}
           </View>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
@@ -217,6 +223,8 @@ const styles = StyleSheet.create({
   down: { color: '#ff7a4a' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16, justifyContent: 'center' },
   swatch: { width: 52, height: 52, borderRadius: 10, borderWidth: 3, alignItems: 'flex-end', justifyContent: 'flex-end', padding: 5 },
+  swatchLocked: { opacity: 0.55 },
+  lock: { fontSize: 14 },
   swatchTrim: { width: 12, height: 12, borderRadius: 3 },
   enter: { marginHorizontal: 16, alignSelf: 'auto' },
 });

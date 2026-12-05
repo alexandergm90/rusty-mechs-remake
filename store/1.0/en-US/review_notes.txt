@@ -1,0 +1,11 @@
+Rusty Mechs plays fully offline. Game Center is optional: leaderboards and rival challenges need it, everything else works signed out.
+
+First launch shows a short welcome and a scripted tutorial fight. Tap "Got it" on each tip, then "Into the garage".
+
+Purchases (all non-consumable, cosmetic or convenience only):
+- Foundry Paints and Hazard Paints: Garage > Paint tab. Locked swatches open the Shop. After buying, the four paints can be selected.
+- Plan Workshop: Garage > Fight Plan > Saved plans grows from 2 to 8 slots.
+- Supporter Pack: includes the three items above.
+The Shop is also in Settings (gear icon in the garage) > Open the shop. Restore purchases is at the bottom of the Shop.
+
+Weekly League: Garage > Weekly League > Start your first run. Leaderboards: Weekly League > Boards. Tap any row to inspect and challenge that machine.

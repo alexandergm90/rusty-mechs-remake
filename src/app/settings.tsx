@@ -51,6 +51,12 @@ export default function SettingsScreen() {
           </View>
         </Section>
 
+        <Section title="Shop" note="Paint packs, more Fight Plan slots and the Supporter Pack. Cosmetic only.">
+          <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} hitSlop={8}>
+            <Text style={styles.link}>Open the shop ›</Text>
+          </Pressable>
+        </Section>
+
         <Section title="Tutorial">
           <Pressable accessibilityRole="button" onPress={() => router.push('/welcome')} hitSlop={8}>
             <Text style={styles.link}>Watch the first fight again ›</Text>

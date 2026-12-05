@@ -46,6 +46,9 @@ Add dependencies with `npx expo install <package>`. `ios/` is generated (Continu
 
 ## Release
 
+Store listing, products, leaderboards and the release checklist are in [store/1.0](store/1.0/README.md); purchases are documented in [docs/SHOP.md](docs/SHOP.md).
+
+
 `eas.json` uses remote app versions, and production builds auto-increment the build number. `.easignore` keeps `/store/` and IDE folders out of uploads.
 
 ```sh

@@ -1,0 +1,3 @@
+reference,leaderboard_id,en-US name,type,UTC start,duration,restart,submission,sort,format,singular,plural,default
+Best Round,com.rustymechs.game.bestround,Best Round,Classic,All time,,,Best score,High to low,Integer,round,rounds,Yes
+Weekly League,com.rustymechs.game.weekly,Weekly League,Recurring,Next Monday 00:00 after creation,7 days,7 days,Best score,High to low,Integer,round,rounds,No

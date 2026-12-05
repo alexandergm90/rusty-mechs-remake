@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,9 +9,12 @@ import {
 } from '@/game/fightPlan';
 import { ARMS, BACKS, CORES } from '@/game/parts';
 import { LOW_HP_INFO, RANGE_INFO, STANCE_INFO, VENT_INFO } from '@/game/planInfo';
+import { loadPresets, planFields, samePlan, savePresets, type PlanFields, type PlanPresets } from '@/game/planPresets';
+import { FREE_PLAN_SLOTS } from '@/game/shop';
 import { reachLabel, summarize } from '@/game/stats';
 import { UI } from '@/render/palette';
 import { useProfile } from '@/state/ProfileProvider';
+import { useShop } from '@/state/ShopProvider';
 import { BigButton, Chip, Header, Section, kit, tick } from '@/ui/kit';
 
 const SLOT_NAMES: Record<AbilitySlot, string> = { arms: 'Arms', back: 'Back', core: 'Core' };
@@ -49,6 +53,8 @@ export default function Plan() {
         <Text style={styles.intro}>
           Fights run themselves. This is how {profile.name} behaves in the arena.
         </Text>
+
+        <SavedPlans current={planFields(b)} onLoad={(p) => set(p)} />
 
         <Section title="Stance" note={STANCE_INFO[plan.stance].text}>
           <View style={kit.row}>
@@ -100,6 +106,63 @@ export default function Plan() {
   );
 }
 
+function describe(p: PlanFields) {
+  const plan = planOf({ ...p, hull: 0, arms: 0, core: 0, legs: 0, back: 0, paint: 0 });
+  return `${STANCE_INFO[plan.stance].label} · ${RANGE_INFO[plan.range].label} · ${plan.ventPercent === 100 ? 'never vents' : `vent ${plan.ventPercent}%`} · ${LOW_HP_INFO[plan.lowHpAction].label.toLowerCase()} at ${plan.lowHpPercent}%`;
+}
+
+/** Preset slots: save the current plan, load one per rival. More slots come with the Plan Workshop. */
+function SavedPlans({ current, onLoad }: { current: PlanFields; onLoad: (p: PlanFields) => void }) {
+  const { unlocks } = useShop();
+  const [presets, setPresets] = useState<PlanPresets>([]);
+  useEffect(() => {
+    let live = true;
+    loadPresets().then((p) => live && setPresets(p));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const store = (i: number) => {
+    const next = [...presets];
+    while (next.length <= i) next.push(null);
+    next[i] = current;
+    setPresets(next);
+    savePresets(next).catch(() => {});
+    tick();
+  };
+  return (
+    <Section title="Saved plans" note="Keep a plan for each kind of rival. Loading one replaces the plan below.">
+      {Array.from({ length: unlocks.planSlots }, (_, i) => {
+        const p = presets[i] ?? null;
+        const active = p !== null && samePlan(p, current);
+        return (
+          <View key={i} style={[styles.slot, active && styles.slotOn]}>
+            <View style={styles.priorityText}>
+              <Text style={styles.priorityName}>Plan {i + 1}{active ? ' · active' : ''}</Text>
+              <Text style={styles.prioritySlot} numberOfLines={2}>{p ? describe(p) : 'Empty'}</Text>
+            </View>
+            {p && !active ? <SlotButton label="Load" onPress={() => { tick(); onLoad(p); }} /> : null}
+            {!active ? <SlotButton label={p ? 'Save' : 'Save here'} onPress={() => store(i)} /> : null}
+          </View>
+        );
+      })}
+      {unlocks.planSlots <= FREE_PLAN_SLOTS ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/shop')} hitSlop={8}>
+          <Text style={styles.more}>More plan slots with the Plan Workshop ›</Text>
+        </Pressable>
+      ) : null}
+    </Section>
+  );
+}
+
+function SlotButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.slotButton, pressed && kit.pressed]}>
+      <Text style={styles.arrowText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function Arrow({ label, disabled, onPress }: { label: string; disabled: boolean; onPress: () => void }) {
   return (
     <Pressable
@@ -130,5 +193,12 @@ const styles = StyleSheet.create({
   arrowOff: { opacity: 0.3 },
   arrowText: { color: UI.gold, fontSize: 16, fontWeight: '900' },
   then: { marginTop: 6 },
+  slot: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10,
+    backgroundColor: UI.panel, borderWidth: 2, borderColor: UI.panelEdge,
+  },
+  slotOn: { borderColor: UI.gold },
+  slotButton: { paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#2c3330' },
+  more: { color: UI.gold, fontSize: 14, fontWeight: '800' },
   test: { marginHorizontal: 16, marginBottom: 6, alignSelf: 'auto' },
 });

@@ -109,7 +109,7 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 
 ### 8. In-app purchases (later, after the core is fun)
 
-- Port Rites Below's StoreKit 2 module (`modules/rites-game-center/ios/RitesStoreModule.swift`) once the core loop works.
+- Rites Below's StoreKit 2 module is ported as `modules/rusty-game-center/ios/RustyStoreModule.swift` (milestone 8). See [docs/SHOP.md](SHOP.md).
 - Keep the boards fair: sell **paint schemes and cosmetic part skins**, a supporter pack, and extra Fight Plan preset slots. Don't sell parts that raise stats, because a rival's machine must be beatable by engineering alone. Avoid random paid rewards (Apple requires disclosed odds).
 
 ## Milestones
@@ -124,7 +124,8 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 5. ✅ **League** (done 2026-12-05): weekly gauntlet with league plating, league screen, results with loss explanations and fixes, score submission with build codes.
 6. ✅ **Rivals** (done 2026-12-05): Leaderboards screen (week/all time, Global/Friends), Inspect Rival, Challenge with remembered wins.
 7. ✅ **Feel** (done 2026-12-05): fight sounds (procedural placeholders) and haptics synced to playback, settings with machine rename, reduce motion, welcome screen and a scripted tutorial fight.
-8. **IAP and store:** cosmetics, store listing, screenshots, App Store Connect leaderboards, TestFlight.
+8. **IAP and store** (code done 2026-12-05): StoreKit 2 module ported from Rites Below, four cosmetic non-consumables (two paint packs, Plan Workshop, Supporter Pack) with a Shop, paint locks and Fight Plan presets ([docs/SHOP.md](SHOP.md)); App Store listing, products, leaderboards, privacy draft and release checklist in [store/1.0](../store/1.0/README.md).
+   - Still to do, with your accounts: EAS init, App Store Connect record, products and leaderboards, TestFlight, and screenshots once the part art lands ([checklist](../store/1.0/APPLE-STATUS.md)).
 
 ## Open decisions
 
