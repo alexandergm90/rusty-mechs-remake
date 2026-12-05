@@ -10,6 +10,7 @@ An offline, iOS-only remake of Rusty Mechs. You build a machine in the garage, p
 
 - [docs/PLAN.md](docs/PLAN.md): the core game design and milestones
 - [docs/GAME_CENTER.md](docs/GAME_CENTER.md): App Store Connect leaderboards and device testing
+- [docs/ART_SPEC.md](docs/ART_SPEC.md): part art rules, Codex prompts and the import workflow
 
 ## Develop
 
@@ -32,6 +33,8 @@ npx expo-doctor
 
 `npm run balance` runs the round-robin balance audit for the battle sim (see docs/PLAN.md).
 `npm run snapshot` renders arena frames to PNG in `.snapshots/` with CanvasKit, so you can check rendering without a device. Add `-- --scene garage --swap arms:1` (or `--flex core`) for garage animation frames.
+
+`npm run art:import` turns PNGs in `art/incoming/` into part sprites (see docs/ART_SPEC.md).
 
 `npm run typecheck` first regenerates Expo Router's route types (`scripts/route-types.js`), so it works on a fresh clone. Running `npx tsc --noEmit` directly needs `.expo/types` from an earlier `npm run typecheck` or `expo start`.
 

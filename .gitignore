@@ -43,3 +43,6 @@ yarn-error.*
 
 # Local render snapshots (npm run snapshot)
 .snapshots/
+
+# Raw art drops (Codex output) before `npm run art:import`
+art/incoming/

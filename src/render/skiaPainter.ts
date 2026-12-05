@@ -1,9 +1,12 @@
 import {
-  matchFont, PaintStyle, Skia, StrokeCap, type SkCanvas, type SkColor, type SkFont, type SkPicture,
+  BlendMode, FilterMode, matchFont, MipmapMode, PaintStyle, Skia, StrokeCap,
+  type SkCanvas, type SkColor, type SkFont, type SkImage, type SkPicture,
 } from '@shopify/react-native-skia';
 
 import { drawFrame, type FrameInfo, type View } from './arena';
-import type { Align, Painter } from './painter';
+import type { Align, Painter, SpriteOpts } from './painter';
+import { paintKey } from './spriteKeys';
+import { spriteImage } from './spriteStore';
 import type { Timeline } from './timeline';
 
 const colors = new Map<string, SkColor>();
@@ -30,6 +33,7 @@ const font = (size: number) => {
 /** Skia implementation of the shared Painter. A picture records paint by value, so one paint is reused. */
 export class SkiaPainter implements Painter {
   private paint = Skia.Paint();
+  private imgPaint = Skia.Paint();
   constructor(private c: SkCanvas) {
     this.paint.setAntiAlias(true);
   }
@@ -75,6 +79,33 @@ export class SkiaPainter implements Painter {
     const width = align === 'left' ? 0 : f.getTextWidth(text);
     const dx = align === 'center' ? -width / 2 : align === 'right' ? -width : 0;
     this.c.drawText(text, x + dx, y, this.fill(c, alpha), f);
+  }
+  spriteSize(key: string) {
+    const img = spriteImage(key);
+    return img ? { w: img.width(), h: img.height() } : null;
+  }
+  sprite(key: string, x: number, y: number, w: number, h: number, o: SpriteOpts = {}) {
+    const img = spriteImage(key);
+    if (!img) return;
+    const mask = spriteImage(paintKey(key));
+    const dst = Skia.XYWHRect(x, y, w, h);
+    const p = this.imgPaint;
+    const draw = (image: SkImage) =>
+      this.c.drawImageRectOptions(image, Skia.XYWHRect(0, 0, image.width(), image.height()), dst, FilterMode.Linear, MipmapMode.Linear, p);
+    const alpha = o.alpha ?? 1;
+    p.setAlphaf(alpha);
+    p.setColorFilter(null);
+    draw(img);
+    if (mask && o.tint) {
+      p.setColorFilter(Skia.ColorFilter.MakeBlend(color(o.tint), BlendMode.Modulate));
+      draw(mask);
+    }
+    if (o.overlay && o.overlayAlpha && o.overlayAlpha > 0) {
+      p.setAlphaf(alpha * o.overlayAlpha);
+      p.setColorFilter(Skia.ColorFilter.MakeBlend(color(o.overlay), BlendMode.SrcIn));
+      draw(img);
+      if (mask) draw(mask);
+    }
   }
 }
 

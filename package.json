@@ -42,7 +42,8 @@
     "doctor": "expo-doctor",
     "sim:check": "tsx scripts/sim-checks.ts",
     "balance": "tsx scripts/balance.ts",
-    "snapshot": "tsx scripts/snapshot.ts"
+    "snapshot": "tsx scripts/snapshot.ts",
+    "art:import": "tsx scripts/art/import.ts"
   },
   "private": true
 }

@@ -5,6 +5,16 @@
  */
 export type Align = 'left' | 'center' | 'right';
 
+/** How a sprite is coloured when drawn. */
+export type SpriteOpts = {
+  /** Colour multiplied into the sprite's paint mask (the parts drawn in key green). */
+  tint?: string;
+  /** Flat colour laid over the whole sprite silhouette, for hit flash and far-side shading. */
+  overlay?: string;
+  overlayAlpha?: number;
+  alpha?: number;
+};
+
 export interface Painter {
   save(): void;
   restore(): void;
@@ -20,6 +30,10 @@ export interface Painter {
   line(x0: number, y0: number, x1: number, y1: number, width: number, color: string, alpha?: number): void;
   /** `y` is the text baseline. Bold game font. */
   text(text: string, x: number, y: number, size: number, color: string, align?: Align, alpha?: number): void;
+  /** Pixel size of a loaded sprite, or null when it has no art yet (callers fall back to shapes). */
+  spriteSize(key: string): { w: number; h: number } | null;
+  /** Draws a loaded sprite stretched into the rect. Does nothing if it isn't loaded. */
+  sprite(key: string, x: number, y: number, w: number, h: number, opts?: SpriteOpts): void;
 }
 
 const hexToRgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

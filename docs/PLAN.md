@@ -64,7 +64,7 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 - **Effects:** sparks and impact flashes scaled by damage, damage numbers (BLOCK for shielded hits), rivet tracers, mortar arcs and blasts, limbs flying off with gravity, shield plates, FLUSH / OVERCLOCK / repair callouts, venting steam, overheat smoke and glow, screen shake on heavy hits, a crowd that jumps on big hits, and READY / FIGHT! / SUDDEN DEATH / K.O. / TIME! banners.
 - **HUD:** names, HP bars, the fight clock (red in sudden death), and two heat dials with each mech's vent threshold notch and HEAT / VENTING / OVERHEAT labels.
 - **Snapshots:** `npm run snapshot -- --left 0 --right 1 --seed 7` writes PNG frames to `.snapshots/` (gitignored), using CanvasKit, the same Skia engine as the app. Use it to check rendering without a device.
-- **Still to do:** the art is procedural placeholder shapes. Pixel-art sprites from the concept sheet can replace each part's drawing without touching attachment points or replay logic. Sound is milestone 7.
+- **Sprites:** every part piece (`hull/0/body`, `legs/1/upper`, …) can be a sprite drawn into the same box or bone the shapes use. Pieces without art fall back to the shapes, so art lands piece by piece. Paint stays live: panels drawn in key green become a mask the game tints with the paint scheme. The art is drawn in Codex to `docs/ART_SPEC.md` and imported with `npm run art:import`; `src/render/spriteStore.ts` loads it at startup. Sound is milestone 7.
 
 ### 5. Garage (`src/app/index.tsx`, `src/render/garage.ts`), done in milestone 3
 
@@ -98,7 +98,10 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 1. ✅ **Sim core** (done 2026-12-05): parts and Fight Plan types, `simulate()`, determinism and balance scripts. *Done when:* headless round-robins run and replays match byte for byte.
 2. ✅ **Arena renderer** (done 2026-12-05): part rig, event replay, effects, 1×/2× speed and pause.
 3. ✅ **Garage** (done 2026-12-05): animated workshop, part swaps and flexes, part comparison, Fight Plan editor, saves.
-4. **Visual polish:** sprite art for every part (cut from the concept sheet or Unity exports) on the existing attachment points, richer arena and garage effects, screen transitions. Planned before the league because the look is what sells the game.
+4. **Visual polish:** planned before the league because the look is what sells the game.
+   - ✅ Sprite pipeline (done 2026-12-05): art spec and Codex prompts (`docs/ART_SPEC.md`), importer with background removal and paint masks, sprite drawing with shape fallback in app and snapshots.
+   - Part art: drawn in Codex in the concept image's style (in progress, by you).
+   - Then: effects, lighting and screen transitions tuned to the final art.
 5. **League:** weekly gauntlet, results screen with loss explanations, score submission with build codes.
 6. **Rivals:** League screen (Global/Friends), Inspect Rival, Challenge.
 7. **Feel:** audio, haptics, onboarding fight, accessibility (reduce motion).
