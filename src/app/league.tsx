@@ -11,7 +11,6 @@ import { CATALOG } from '@/game/parts';
 import { RANGE_INFO, STANCE_INFO } from '@/game/planInfo';
 import { UI } from '@/render/palette';
 import { simulate } from '@/sim/simulate';
-import { openBoards } from '@/services/gameCenter';
 import { useLeague } from '@/state/LeagueProvider';
 import { useProfile } from '@/state/ProfileProvider';
 import { BigButton, Header, clank, kit, tick } from '@/ui/kit';
@@ -81,7 +80,7 @@ export default function League() {
       <Header
         title="Weekly League"
         right={
-          <Pressable accessibilityRole="button" onPress={openBoards} style={styles.boards}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/boards')} style={styles.boards}>
             <Text style={styles.boardsText}>Boards</Text>
           </Pressable>
         }

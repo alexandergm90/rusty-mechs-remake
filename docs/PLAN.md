@@ -87,8 +87,10 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
   - **Fixed per app version:** `sim:check` pins the opponents for two weeks in `scripts/sim-golden.json`. Regenerating the pool or changing the curve changes the current week for anyone who updates, so do it between seasons and run `sim:check -- --update-golden`.
   - **Results:** `src/game/explain.ts` turns a fight into a headline and up to four reasons with fixes (overheating → vent earlier or a Radiator Core, out-ranged → booster or longer weapon, inside a gun's minimum range, overload, armour soaking small hits, broken parts, venting, shields, timeouts, plating). The arena's result card shows them in league and practice.
   - **Scores:** each win that beats the week's or all-time best is saved locally first (`src/game/leagueSave.ts`, `LeagueProvider`), then queued to Game Center with the run's build code and the run's own week, so a fight that ends after the Monday reset never lands on the new week's board.
-- Boards (`src/game/rankings.ts`): `bestround` (all time) and `weekly` (recurring, Monday 00:00 UTC). Use the Game Center dashboard plus an in-app League screen with Global and Friends tabs.
-- **Inspect Rival:** `gameCenter.entries(board, scope, …)` returns each entry with its 16-hex-digit build code (the score's `context`). Decode it, show the parts and plan, then **Challenge** runs `simulate(you, rival, fixedSeed)`. Rival challenges never submit scores, so they can't be farmed.
+- Boards (`src/game/rankings.ts`): `bestround` (all time) and `weekly` (recurring, Monday 00:00 UTC). The in-app Leaderboards screen (`src/app/boards.tsx`, done in milestone 6) has This week / All time and Global / Friends filters, pages of 25 rows, your own rank pinned when it's off the page, and a button to the Game Center dashboard. Each row shows the machine that set the score and whether you've beaten it.
+- **Inspect Rival** (`src/app/rival.tsx`): `gameCenter.entries(board, scope, …)` returns each entry with its 16-hex-digit build code (the score's `context`). The screen decodes it (`src/game/rivals.ts`) and shows the parts, the full Fight Plan, and hull, armour, DPS, reach, speed and heat against your garage machine. Codes from a newer app version (unknown build version or part IDs) say "update the app" instead of failing.
+- **Challenge** fights your current garage machine against theirs on a seed fixed per rival build (`challengeSeed`), so the result is a pure function of the two machines: rerolling can't change it, only re-engineering. Coming back from the garage or Fight Plan starts a fresh fight with the new machine. The result card uses the same loss explanations as the league. Challenges never submit scores, so they can't be farmed; wins are remembered locally (`challenges` in the league save, last 200 rivals) and a win sticks.
+- Without the native module (Expo Go, the simulator) development builds show sample rows built from the league pool, so the screens can be laid out; release builds explain that Game Center is unavailable.
 - Caveat: Game Center keeps the context of the player's best submission, so a rival's visible build is the one that set their best round. That is the right one to show.
 - Friends tab: Apple asks for friends-list consent (`NSGKFriendListUsageDescription` is set). Handle `friendsDenied` with a short explanation.
 
@@ -111,7 +113,7 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
    - Part art: drawn in Codex in the concept image's style (in progress, by you).
    - Then: effects, lighting and screen transitions tuned to the final art.
 5. ✅ **League** (done 2026-12-05): weekly gauntlet with league plating, league screen, results with loss explanations and fixes, score submission with build codes.
-6. **Rivals:** League screen (Global/Friends), Inspect Rival, Challenge.
+6. ✅ **Rivals** (done 2026-12-05): Leaderboards screen (week/all time, Global/Friends), Inspect Rival, Challenge with remembered wins.
 7. **Feel:** audio, haptics, onboarding fight, accessibility (reduce motion).
 8. **IAP and store:** cosmetics, store listing, screenshots, App Store Connect leaderboards, TestFlight.
 

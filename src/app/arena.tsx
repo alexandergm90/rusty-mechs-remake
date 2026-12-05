@@ -3,10 +3,11 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { decodeBuild, type Build } from '@/game/buildCode';
+import { decodeBuild, encodeBuild, type Build } from '@/game/buildCode';
 import { explainFight } from '@/game/explain';
 import { opponent, type Opponent } from '@/game/league';
 import { PRESETS } from '@/game/presets';
+import { challengeSeed, readRival } from '@/game/rivals';
 import { UI } from '@/render/palette';
 import { buildTimeline } from '@/render/timeline';
 import { simulate } from '@/sim/simulate';
@@ -23,6 +24,8 @@ type Match = {
   seed: number | null;
   boost: readonly [number, number];
   league?: Opponent;
+  /** Build code of the leaderboard machine being challenged. */
+  rival?: string;
 };
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
@@ -32,12 +35,20 @@ const pick = (value: string | string[] | undefined, fallback: number) => {
 };
 
 /**
- * Two modes. League: `?league=1&round=N` fights round N of the active run with
- * the run's locked machine and records the result. Practice: `?right=i` fights
- * a preset rival (`left` swaps in a preset for testing); nothing is recorded.
+ * Three modes.
+ * - League: `?league=1&round=N` fights round N of the active run with the
+ *   run's locked machine and records the result.
+ * - Challenge: `?rival=<build code>&name=X` fights a leaderboard machine with
+ *   your garage machine on a seed fixed per rival. Remembered locally, never scored.
+ * - Practice: `?right=i` fights a preset (`left` swaps in a preset for testing).
+ *
+ * Challenge and practice fights are keyed by your build, so coming back from
+ * the garage or Fight Plan starts a fresh fight with the new machine.
  */
 export default function Arena() {
-  const params = useLocalSearchParams<{ left?: string; right?: string; seed?: string; league?: string; round?: string }>();
+  const params = useLocalSearchParams<{
+    left?: string; right?: string; seed?: string; league?: string; round?: string; rival?: string; name?: string;
+  }>();
   const { profile } = useProfile();
   const { league } = useLeague();
   const run = league.run;
@@ -58,15 +69,29 @@ export default function Arena() {
         league: o,
       };
     }
+    const mine = encodeBuild(profile.build);
+    const code = first(params.rival)?.toLowerCase();
+    if (code) {
+      const rival = readRival(code);
+      if (!rival.ok) return null;
+      return {
+        key: `rival-${code}-${mine}`,
+        left: profile,
+        right: { name: first(params.name) || 'Rival', build: rival.build },
+        seed: challengeSeed(code),
+        boost: [0, 0],
+        rival: code,
+      };
+    }
     const left = params.left === undefined ? profile : PRESETS[pick(params.left, 0)];
     const right = PRESETS[pick(params.right, 1)];
-    return { key: `practice-${params.left}-${params.right}`, left, right, seed: Number(first(params.seed)) || null, boost: [0, 0] };
-  }, [params.league, params.round, params.left, params.right, params.seed, run, league.runs, profile]);
+    return { key: `practice-${params.left}-${params.right}-${mine}`, left, right, seed: Number(first(params.seed)) || null, boost: [0, 0] };
+  }, [params.league, params.round, params.left, params.right, params.seed, params.rival, params.name, run, league.runs, profile]);
 
   if (!match) {
     return (
       <View style={[styles.screen, styles.missing]}>
-        <Text style={styles.resultSub}>This league round isn&apos;t available.</Text>
+        <Text style={styles.resultSub}>{first(params.rival) ? 'This machine needs a newer version of the app.' : 'This league round isn’t available.'}</Text>
         <Control label="Back" onPress={() => router.back()} />
       </View>
     );
@@ -77,8 +102,8 @@ export default function Arena() {
 function Fight({ match: initial }: { match: Match }) {
   // Frozen: recording the result updates the run, which must not rebuild the fight behind the result card.
   const [match] = useState(initial);
-  const { left, right, league } = match;
-  const { recordRound } = useLeague();
+  const { left, right, league, rival } = match;
+  const { recordRound, recordChallenge } = useLeague();
   const [seed, setSeed] = useState(() => match.seed ?? Math.floor(Math.random() * 2 ** 31));
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -102,6 +127,7 @@ function Fight({ match: initial }: { match: Match }) {
     setDone(true);
     // Idempotent: replays and already-recorded rounds are ignored.
     if (league) recordRound(league.round, won, right.name);
+    if (rival) recordChallenge(rival, won);
   };
   const replay = () => {
     setDone(false);
@@ -115,10 +141,14 @@ function Fight({ match: initial }: { match: Match }) {
 
   const title = league
     ? won ? `Round ${league.round} cleared!` : 'Run over'
-    : result.winner === null ? 'Draw' : won ? 'Victory' : 'Defeat';
+    : rival
+      ? result.winner === null ? 'Draw' : won ? `You beat ${right.name}!` : `${right.name} wins`
+      : result.winner === null ? 'Draw' : won ? 'Victory' : 'Defeat';
   const sub = league
     ? won ? `Next up: round ${league.round + 1}` : `${left.name} cleared ${league.round - 1} round${league.round === 2 ? '' : 's'} this run`
-    : `${left.name} vs ${right.name}`;
+    : rival
+      ? won ? 'Challenges never change leaderboard scores.' : 'Same machines, same fight: re-engineer to change the result.'
+      : `${left.name} vs ${right.name}`;
 
   return (
     <View style={styles.screen}>
@@ -135,7 +165,7 @@ function Fight({ match: initial }: { match: Match }) {
         <View style={[styles.result, { top: insets.top + 70, bottom: insets.bottom + 80 }]} pointerEvents="box-none">
           <View style={styles.card}>
             <ScrollView contentContainerStyle={styles.cardBody} bounces={false}>
-              <Text style={[styles.resultTitle, !won && league && styles.lossTitle]}>{title}</Text>
+              <Text style={[styles.resultTitle, !won && (league || rival) && styles.lossTitle]}>{title}</Text>
               <Text style={styles.resultSub}>{sub}</Text>
               <Text style={styles.headline}>{why.headline}</Text>
               {why.insights.map((insight) => (
@@ -167,6 +197,17 @@ function Fight({ match: initial }: { match: Match }) {
                   </View>
                 </>
               )
+            ) : rival ? (
+              <>
+                <View style={styles.resultButtons}>
+                  <Control label="Tune Fight Plan" onPress={() => router.push('/plan')} />
+                  <Control label="Garage" onPress={() => router.dismissTo('/')} />
+                </View>
+                <View style={styles.resultButtons}>
+                  <Control label="Watch again" onPress={replay} />
+                  <Control label="Back" accent onPress={() => router.back()} />
+                </View>
+              </>
             ) : (
               <>
                 <View style={styles.resultButtons}>

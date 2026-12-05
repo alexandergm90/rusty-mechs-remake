@@ -20,10 +20,15 @@ export type LeagueSave = {
   best: { week: number; cleared: number };
   bestEver: number;
   runs: number;
+  /** Rival challenges by rival build code: true once you've beaten that machine. Newest last. */
+  challenges: Record<string, boolean>;
 };
 
+/** Oldest challenge results are dropped beyond this. */
+export const MAX_CHALLENGES = 200;
+
 const KEY = 'rusty.league.v1';
-export const EMPTY_LEAGUE: LeagueSave = { run: null, best: { week: -1, cleared: 0 }, bestEver: 0, runs: 0 };
+export const EMPTY_LEAGUE: LeagueSave = { run: null, best: { week: -1, cleared: 0 }, bestEver: 0, runs: 0, challenges: {} };
 
 const int = (v: unknown, min: number) => (typeof v === 'number' && Number.isInteger(v) && v >= min ? v : null);
 
@@ -46,6 +51,10 @@ export async function loadLeague(): Promise<LeagueSave> {
       best: bestWeek !== null && bestCleared !== null ? { week: bestWeek, cleared: bestCleared } : EMPTY_LEAGUE.best,
       bestEver: int(s.bestEver, 0) ?? 0,
       runs: int(s.runs, 0) ?? 0,
+      challenges: Object.fromEntries(
+        Object.entries(s.challenges && typeof s.challenges === 'object' ? s.challenges : {})
+          .filter(([code, won]) => /^[0-9a-f]{16}$/.test(code) && typeof won === 'boolean'),
+      ),
     };
   } catch {
     return EMPTY_LEAGUE;

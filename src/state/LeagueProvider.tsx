@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { encodeBuild, type Build } from '@/game/buildCode';
 import { weekOf, weekStart } from '@/game/league';
-import { EMPTY_LEAGUE, loadLeague, saveLeague, weekBest, type LeagueSave } from '@/game/leagueSave';
+import { EMPTY_LEAGUE, MAX_CHALLENGES, loadLeague, saveLeague, weekBest, type LeagueSave } from '@/game/leagueSave';
 import { recordLeagueRun } from '@/services/gameCenter';
 
 type LeagueContext = {
@@ -16,6 +16,8 @@ type LeagueContext = {
    */
   recordRound: (round: number, won: boolean, opponentName: string) => void;
   abandonRun: () => void;
+  /** Remember a rival challenge. A win sticks: losing a later rematch doesn't undo it. */
+  recordChallenge: (code: string, won: boolean) => void;
 };
 
 const Context = createContext<LeagueContext | null>(null);
@@ -75,7 +77,20 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     commit({ ...current.current, run: null });
   }, [commit]);
 
-  const value = useMemo(() => ({ league, ready, startRun, recordRound, abandonRun }), [league, ready, startRun, recordRound, abandonRun]);
+  const recordChallenge = useCallback((code: string, won: boolean) => {
+    const s = current.current;
+    const beaten = s.challenges[code] === true || won;
+    if (s.challenges[code] === beaten) return;
+    const { [code]: _old, ...rest } = s.challenges;
+    // Object keys keep insertion order, so the oldest entries come first.
+    const entries = Object.entries(rest).slice(-(MAX_CHALLENGES - 1));
+    commit({ ...s, challenges: { ...Object.fromEntries(entries), [code]: beaten } });
+  }, [commit]);
+
+  const value = useMemo(
+    () => ({ league, ready, startRun, recordRound, abandonRun, recordChallenge }),
+    [league, ready, startRun, recordRound, abandonRun, recordChallenge],
+  );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

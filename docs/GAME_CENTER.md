@@ -35,7 +35,8 @@ npx eas-cli@latest build --platform ios --profile development
 
 After `eas init`, add `"ios": { "ascAppId": "<App Store Connect app ID>" }` to `submit.production` in `eas.json`. Game Center sandbox and production share one environment, so scores from testing can stay on the boards after launch.
 
-- Decline sign-in, then tap Weekly League again. The sheet should reappear without relaunching.
+- Decline sign-in, then tap Sign in on the Leaderboards screen again. The sheet should reappear without relaunching.
+- Open a rival from the Leaderboards screen and challenge it. Its parts should match the machine that player used, and the result should be the same every time until you change your own machine.
 - Finish a run offline, reconnect, foreground the app and confirm the score posts, including after a relaunch. Switch Game Center accounts and confirm pending scores stay with their owner.
 - With two accounts, check the Global and Friends rows and confirm that each row's build code decodes to the machine that set that score.
 - Deny friends access and confirm the Friends tab explains it instead of failing silently.
