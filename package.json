@@ -43,7 +43,9 @@
     "sim:check": "tsx scripts/sim-checks.ts",
     "balance": "tsx scripts/balance.ts",
     "snapshot": "tsx scripts/snapshot.ts",
-    "art:import": "tsx scripts/art/import.ts"
+    "art:import": "tsx scripts/art/import.ts",
+    "league:pool": "tsx scripts/league-pool.ts",
+    "league": "tsx scripts/league.ts"
   },
   "private": true
 }

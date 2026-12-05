@@ -1,6 +1,6 @@
 import type { Build } from '../game/buildCode';
 import { CORES, HULLS } from '../game/parts';
-import { TICKS_PER_SECOND, type HitPart, type SimEvent, type SimResult, type Side } from '../sim/simulate';
+import { TICKS_PER_SECOND, boosted, type HitPart, type SimEvent, type SimResult, type Side } from '../sim/simulate';
 
 /**
  * Precomputed playback data for one recorded fight. The renderer only reads
@@ -33,7 +33,8 @@ export type Timeline = {
 /** Seconds shown after the last tick (KO collapse, banner). */
 export const EPILOGUE = 2.5;
 
-export function buildTimeline(builds: readonly [Build, Build], result: SimResult): Timeline {
+/** `boost` must match the plating the fight was simulated with. */
+export function buildTimeline(builds: readonly [Build, Build], result: SimResult, boost: readonly [number, number] = [0, 0]): Timeline {
   const frames = result.frames;
   if (!frames) throw new Error('buildTimeline needs a recorded fight: simulate(..., { record: true })');
   const n = result.ticks;
@@ -48,7 +49,7 @@ export function buildTimeline(builds: readonly [Build, Build], result: SimResult
     }
   }
 
-  const maxHull = [HULLS[builds[0].hull].hp, HULLS[builds[1].hull].hp] as const;
+  const maxHull = [boosted(HULLS[builds[0].hull].hp, boost[0]), boosted(HULLS[builds[1].hull].hp, boost[1])] as const;
   const hull = [new Int32Array(n), new Int32Array(n)] as const;
   const status = [new Uint8Array(n), new Uint8Array(n)] as const;
   const broken = [

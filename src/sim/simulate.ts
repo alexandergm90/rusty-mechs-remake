@@ -73,6 +73,8 @@ type Parts = { hull: number; arms: number; legs: number; back: number };
 
 type Fighter = {
   side: Side;
+  /** League plating: percent added to max HP and damage (0 for normal fights). */
+  boost: number;
   plan: FightPlan;
   x: number;
   hp: Parts;
@@ -109,16 +111,30 @@ export function isPlayable(build: Build): boolean {
     build.legs < LEGS.length && build.back < BACKS.length;
 }
 
-function createFighter(build: Build, side: Side): Fighter {
+/**
+ * League plating: scales a value by `boost` percent. League gauntlet opponents
+ * get it so later rounds escalate; every other fight uses 0, which leaves the
+ * value untouched.
+ */
+export function boosted(value: number, boost: number): number {
+  return boost === 0 ? value : Math.max(1, Math.floor((value * (100 + boost)) / 100));
+}
+
+function createFighter(build: Build, side: Side, boost: number): Fighter {
   const hull = HULLS[build.hull];
   const arms = ARMS[build.arms];
   const core = CORES[build.core];
   const legs = LEGS[build.legs];
   const back = BACKS[build.back];
   const mass = hull.mass + arms.mass + back.mass;
-  const maxHp = { hull: hull.hp, arms: arms.hp, legs: legs.hp, back: back.hp };
+  // A missing back unit (0 HP) stays missing under plating.
+  const maxHp = {
+    hull: boosted(hull.hp, boost), arms: boosted(arms.hp, boost),
+    legs: boosted(legs.hp, boost), back: back.hp ? boosted(back.hp, boost) : 0,
+  };
   return {
     side,
+    boost,
     plan: planOf(build),
     x: START_X[side],
     hp: { ...maxHp },
@@ -249,12 +265,17 @@ function clampPositions(left: Fighter, right: Fighter, tick: number) {
   }
 }
 
-export type SimOptions = { record?: boolean };
+export type SimOptions = {
+  record?: boolean;
+  /** League plating per side in percent, for gauntlet opponents. Default [0, 0]. */
+  boost?: readonly [number, number];
+};
 
 export function simulate(leftBuild: Build, rightBuild: Build, seed: number, options: SimOptions = {}): SimResult {
   if (!isPlayable(leftBuild) || !isPlayable(rightBuild)) throw new RangeError('Build uses parts this app does not have');
   const rng = createRng(seed);
-  const fighters = [createFighter(leftBuild, 0), createFighter(rightBuild, 1)] as const;
+  const boost = options.boost ?? [0, 0];
+  const fighters = [createFighter(leftBuild, 0, boost[0]), createFighter(rightBuild, 1, boost[1])] as const;
   const [left, right] = fighters;
   const events: SimEvent[] = [];
   const frames: number[] | undefined = options.record ? [] : undefined;
@@ -368,7 +389,7 @@ function activate(
       events.push({ t: tick, side, type: 'attack', slot, name: ability.name });
       const stanceDamage = t.stance === 'counter' && f.riposte > 0 ? RIPOSTE_DAMAGE : STANCE_DAMAGE[t.stance];
       const variance = 90 + rng.int(21);
-      const raw = Math.floor((ability.damage * stanceDamage * variance) / 10_000);
+      const raw = boosted(Math.floor((ability.damage * stanceDamage * variance) / 10_000), f.boost);
       const armor = Math.floor((enemy.armor * STANCE_ARMOR[tactics(enemy).stance]) / 100);
       return { damage: Math.max(1, raw - armor), knockback: ability.knockback };
     }

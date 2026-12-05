@@ -5,14 +5,16 @@ import { View } from 'react-native';
 
 import { loadSprites } from '@/render/spriteStore';
 import { useGameCenter } from '@/services/gameCenter';
+import { LeagueProvider, useLeague } from '@/state/LeagueProvider';
 import { ProfileProvider, useProfile } from '@/state/ProfileProvider';
 
 const BG = '#14171c';
 
 function Screens({ spritesReady }: { spritesReady: boolean }) {
   const { ready } = useProfile();
-  // Hold on a blank workshop while the save and part art load, so the garage never flashes the wrong machine.
-  if (!ready || !spritesReady) return <View style={{ flex: 1, backgroundColor: BG }} />;
+  const { ready: leagueReady } = useLeague();
+  // Hold on a blank workshop while the saves and part art load, so the garage never flashes the wrong machine.
+  if (!ready || !leagueReady || !spritesReady) return <View style={{ flex: 1, backgroundColor: BG }} />;
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BG } }} />;
 }
 
@@ -24,8 +26,10 @@ export default function RootLayout() {
   }, []);
   return (
     <ProfileProvider>
-      <StatusBar style="light" />
-      <Screens spritesReady={spritesReady} />
+      <LeagueProvider>
+        <StatusBar style="light" />
+        <Screens spritesReady={spritesReady} />
+      </LeagueProvider>
     </ProfileProvider>
   );
 }

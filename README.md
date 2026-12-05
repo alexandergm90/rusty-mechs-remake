@@ -27,12 +27,14 @@ Checks to run before calling a task done:
 ```sh
 npm run typecheck
 npm run lint
-npm run sim:check   # battle determinism, fairness and golden replay hash
+npm run sim:check   # battle determinism, fairness, golden replay hash and pinned league opponents
 npx expo-doctor
 ```
 
 `npm run balance` runs the round-robin balance audit for the battle sim (see docs/PLAN.md).
 `npm run snapshot` renders arena frames to PNG in `.snapshots/` with CanvasKit, so you can check rendering without a device. Add `-- --scene garage --swap arms:1` (or `--flex core`) for garage animation frames.
+
+`npm run league` prints this week's league gauntlet and how far machines get through it, for tuning the curve in `src/game/league.ts`. `npm run league:pool` regenerates the ranked opponent pool (about a minute). Add `--round N` to `npm run snapshot` to render a league round.
 
 `npm run art:import` turns PNGs in `art/incoming/` into part sprites (see docs/ART_SPEC.md).
 

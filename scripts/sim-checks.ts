@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { decodeBuild, encodeBuild } from '../src/game/buildCode';
+import { opponent } from '../src/game/league';
 import { CATALOG } from '../src/game/parts';
 import { createRng } from '../src/sim/rng';
 import { ARENA_WIDTH, MAX_TICKS, simulate, type SimResult } from '../src/sim/simulate';
@@ -87,19 +88,35 @@ for (let i = 0; i < 300; i++) {
 const leftRate = leftWins / decided;
 check(leftRate > 0.46 && leftRate < 0.54, `mirror matches favor one side: left wins ${(leftRate * 100).toFixed(1)}%`);
 
-// 5. Golden hash: fixed matchups whose replays must not change by accident.
+// 5. League plating: zero plating is exactly a normal fight, and plating helps its side.
+{
+  const { a, b, seed } = matchups[0];
+  check(sha256(simulate(a, b, seed, { boost: [0, 0] })) === sha256(simulate(a, b, seed)), 'zero plating changed a fight');
+  let platedWins = 0;
+  let plainWins = 0;
+  for (const m of matchups.slice(0, 200)) {
+    if (simulate(m.a, m.b, m.seed, { boost: [0, 30] }).winner === 1) platedWins++;
+    if (simulate(m.a, m.b, m.seed).winner === 1) plainWins++;
+  }
+  check(platedWins > plainWins, `plating did not help: ${platedWins} vs ${plainWins} wins`);
+}
+
+// 6. Golden hashes: fixed matchups whose replays, and the league's weekly
+// opponents, must not change by accident.
 const golden = sha256(forward.slice(0, 100));
+const leagueGolden = sha256([3000, 3001].flatMap((week) => Array.from({ length: 25 }, (_, r) => opponent(week, r + 1))));
 if (updateGolden) {
-  writeFileSync(GOLDEN, JSON.stringify({ hash: golden }, null, 2) + '\n');
-  console.log('golden hash updated:', golden);
+  writeFileSync(GOLDEN, JSON.stringify({ hash: golden, league: leagueGolden }, null, 2) + '\n');
+  console.log('golden hashes updated:', golden, leagueGolden);
 } else {
-  let saved = '';
+  let saved: { hash?: string; league?: string } = {};
   try {
-    saved = JSON.parse(readFileSync(GOLDEN, 'utf8')).hash;
+    saved = JSON.parse(readFileSync(GOLDEN, 'utf8'));
   } catch {
     check(false, 'missing scripts/sim-golden.json (run with --update-golden)');
   }
-  if (saved) check(saved === golden, 'golden replay hash changed: the sim now fights differently. If intended, run with --update-golden.');
+  if (saved.hash) check(saved.hash === golden, 'golden replay hash changed: the sim now fights differently. If intended, run with --update-golden.');
+  check(saved.league === leagueGolden, 'league opponents changed: players on different app versions would face different gauntlets. If intended, run with --update-golden.');
 }
 
 console.log(`${matchups.length} matchups x3 runs, mirror left-win ${(leftRate * 100).toFixed(1)}% of ${decided}`);

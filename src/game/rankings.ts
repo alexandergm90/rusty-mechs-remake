@@ -1,7 +1,7 @@
 /**
  * Game Center leaderboard IDs. They must match App Store Connect exactly
  * (see docs/GAME_CENTER.md). Both boards are Best Score, High to Low, Integer:
- * the score is the highest league round the machine reached.
+ * the score is the number of league rounds the machine cleared in one run.
  */
 export const BOARDS = {
   /** Classic, all time. */

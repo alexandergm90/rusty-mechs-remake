@@ -11,12 +11,12 @@ import { useProfile } from '@/state/ProfileProvider';
 import { Header, clank, kit } from '@/ui/kit';
 import { MechPreview } from '@/ui/MechPreview';
 
-/** Pick an opponent. The Weekly League ladder replaces this in milestone 5. */
+/** Practice fights against the preset machines. Nothing is scored. */
 export default function Rivals() {
   const { profile } = useProfile();
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <Header title="Choose a rival" />
+      <Header title="Practice" />
       <ScrollView contentContainerStyle={styles.list}>
         <View style={styles.you}>
           <MechPreview build={profile.build} size={64} />

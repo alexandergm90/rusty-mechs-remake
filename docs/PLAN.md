@@ -74,11 +74,19 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 - **Comparison:** each slot tab shows part cards with a live preview of your machine wearing that part, a blurb (`partInfo.ts`), and stats from `stats.ts` with ▲/▼ against the fitted part. A summary line shows load or overload, DPS, and whether heat is stable or how soon nonstop attacks overheat.
 - **Fight Plan editor** (`src/app/plan.tsx`): stance, preferred range (with your weapon reach), vent threshold, ability priority reordering, and the low-hull rule. Each option explains itself in the same numbers the sim uses (`planInfo.ts`).
 - **Saves:** `ProfileProvider` loads the machine from AsyncStorage once and writes every change back as its 16-hex build code (`profile.ts`). The layout waits for the load so the default machine never flashes.
-- **Arena flow:** Enter Arena opens a rival picker (`src/app/rivals.tsx`) of the preset machines; the arena fights with your saved machine and its result card offers Tune Fight Plan and Garage. The Weekly League replaces the picker in milestone 5.
+- **Arena flow:** the garage's Weekly League button opens the league; Practice (`src/app/rivals.tsx`) fights the preset machines unscored. The arena fights with your saved machine and its result card offers Tune Fight Plan and Garage.
 
 ### 6. Weekly League and rivals
 
-- The **league gauntlet** is a ladder of seeded opponents generated from the week number, so everyone faces the same rounds each week. A run ends at the first loss. The score is the **highest round reached**.
+- The **league gauntlet** (`src/game/league.ts`, done in milestone 5) is a ladder of opponents generated from `(week, round)`, so everyone faces the same rounds each week. Weeks start Monday 00:00 UTC, like the recurring board.
+  - **Opponents** come from `src/game/leaguePool.json`: 900 random machines ranked by score against a fixed benchmark field (`npm run league:pool`). Round 1 draws from the weakest 6–12%, and each round moves 9% up the ranking until the top band at round 11. Names, paint and the fight seed come from the same seeded RNG.
+  - **League plating** (`simulate(..., { boost })`) scales the opponent's HP and damage: −30/−20/−10% for rounds 1–3 so a starter machine gets going, 0 for rounds 4–10, then +6% per round from round 11, so every run ends and high rounds mean something. Tiers: Scrapyard (1–3), Workshop (4–7), Foundry (8–10), Iron League (11+).
+  - **Runs:** starting a run locks in the current machine (its build code). The first loss or draw ends it. The score is **rounds cleared**. Attempts are unlimited and the best run counts. Rounds you already beat this week can be skipped (resolved instantly), stopping at a loss.
+  - **Verifiable:** a run is a pure function of `(week, build)`, so anyone can replay a leaderboard build code through the gauntlet and reach the same round.
+  - **Curve** (`npm run league` prints a week's ladder and how far machines get): random builds clear a median of 3–4 rounds and the best of 400 random builds 10–12, varying week to week because each week's opponents favour different builds. The presets clear 2–11.
+  - **Fixed per app version:** `sim:check` pins the opponents for two weeks in `scripts/sim-golden.json`. Regenerating the pool or changing the curve changes the current week for anyone who updates, so do it between seasons and run `sim:check -- --update-golden`.
+  - **Results:** `src/game/explain.ts` turns a fight into a headline and up to four reasons with fixes (overheating → vent earlier or a Radiator Core, out-ranged → booster or longer weapon, inside a gun's minimum range, overload, armour soaking small hits, broken parts, venting, shields, timeouts, plating). The arena's result card shows them in league and practice.
+  - **Scores:** each win that beats the week's or all-time best is saved locally first (`src/game/leagueSave.ts`, `LeagueProvider`), then queued to Game Center with the run's build code and the run's own week, so a fight that ends after the Monday reset never lands on the new week's board.
 - Boards (`src/game/rankings.ts`): `bestround` (all time) and `weekly` (recurring, Monday 00:00 UTC). Use the Game Center dashboard plus an in-app League screen with Global and Friends tabs.
 - **Inspect Rival:** `gameCenter.entries(board, scope, …)` returns each entry with its 16-hex-digit build code (the score's `context`). Decode it, show the parts and plan, then **Challenge** runs `simulate(you, rival, fixedSeed)`. Rival challenges never submit scores, so they can't be farmed.
 - Caveat: Game Center keeps the context of the player's best submission, so a rival's visible build is the one that set their best round. That is the right one to show.
@@ -102,7 +110,7 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
    - ✅ Sprite pipeline (done 2026-12-05): art spec and Codex prompts (`docs/ART_SPEC.md`), importer with background removal and paint masks, sprite drawing with shape fallback in app and snapshots.
    - Part art: drawn in Codex in the concept image's style (in progress, by you).
    - Then: effects, lighting and screen transitions tuned to the final art.
-5. **League:** weekly gauntlet, results screen with loss explanations, score submission with build codes.
+5. ✅ **League** (done 2026-12-05): weekly gauntlet with league plating, league screen, results with loss explanations and fixes, score submission with build codes.
 6. **Rivals:** League screen (Global/Friends), Inspect Rival, Challenge.
 7. **Feel:** audio, haptics, onboarding fight, accessibility (reduce motion).
 8. **IAP and store:** cosmetics, store listing, screenshots, App Store Connect leaderboards, TestFlight.
@@ -111,4 +119,4 @@ This is the defining feature. Its v1 fields fit the build-code budget (see `src/
 
 - Bundle ID `com.rustymechs.game` is a placeholder. Confirm that it's free on your Apple team.
 - `supportsTablet` is `false` (phone-only portrait; no iPad screenshots needed). Flip it if you want iPad.
-- Should the weekly gauntlet allow unlimited attempts (best one counts), or a fixed number per week?
+- Weekly gauntlet attempts: unlimited, best run counts (chosen in milestone 5). A fixed number per week would make each run tense but punish experimenting.

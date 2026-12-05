@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Build } from '@/game/buildCode';
@@ -9,21 +9,10 @@ import { CATALOG, SLOTS, type Slot } from '@/game/parts';
 import { partStats, summarize, type Stat } from '@/game/stats';
 import { FLEX_TIME, SWAP_LAND, SWAP_TIME, type GarageAnim, type GarageSlot } from '@/render/garage';
 import { PAINTS, UI } from '@/render/palette';
-import { gameCenter } from '@/services/gameCenter';
 import { useProfile } from '@/state/ProfileProvider';
 import { GarageView, garageNow } from '@/ui/GarageView';
 import { BigButton, clank, kit, tick } from '@/ui/kit';
 import { MechPreview } from '@/ui/MechPreview';
-
-async function openLeague() {
-  const result = await gameCenter?.open().catch(() => 'unavailable' as const);
-  if (result === 'dashboard' || result === 'signIn') return;
-  if (result === 'requested') {
-    Alert.alert('Connecting to Game Center', 'The sign-in sheet will appear in a moment.');
-    return;
-  }
-  Alert.alert('Game Center unavailable', 'Check your connection and sign in to Game Center in Settings. You can keep building and fighting offline.');
-}
 
 type Tab = Slot | 'paint';
 
@@ -65,8 +54,8 @@ export default function Garage() {
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Text style={styles.logo}>RUSTY MECHS</Text>
-        <Pressable accessibilityRole="button" onPress={openLeague} style={styles.league}>
-          <Text style={styles.leagueText}>League</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/rivals')} style={styles.league}>
+          <Text style={styles.leagueText}>Practice</Text>
         </Pressable>
       </View>
 
@@ -122,7 +111,7 @@ export default function Garage() {
         )}
       </View>
 
-      <BigButton label="Enter Arena" onPress={() => router.push('/rivals')} style={styles.enter} />
+      <BigButton label="Weekly League" onPress={() => router.push('/league')} style={styles.enter} />
     </SafeAreaView>
   );
 }

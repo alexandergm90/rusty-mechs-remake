@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
+import { opponent, weekOf } from '../src/game/league';
 import { PRESETS } from '../src/game/presets';
 import type { Build } from '../src/game/buildCode';
 import { drawFrame, makeView } from '../src/render/arena';
@@ -178,12 +179,16 @@ async function main() {
     return;
   }
 
+  // `--round N` fights this week's league round N (or `--week W`) instead of a preset rival.
+  const round = Number(arg('round', '0'));
   const left = PRESETS[Number(arg('left', '0'))];
-  const right = PRESETS[Number(arg('right', '1'))];
-  const seed = Number(arg('seed', '7'));
+  const o = round ? opponent(Number(arg('week', String(weekOf(Date.now())))), round) : null;
+  const right = o ? { name: o.name, build: o.build } : PRESETS[Number(arg('right', '1'))];
+  const seed = o ? o.seed : Number(arg('seed', '7'));
+  const boost = [0, o ? o.plating : 0] as const;
   const builds = [left.build, right.build] as const;
-  const result = simulate(left.build, right.build, seed, { record: true });
-  const tl = buildTimeline(builds, result);
+  const result = simulate(left.build, right.build, seed, { record: true, boost });
+  const tl = buildTimeline(builds, result, boost);
   console.log(`${left.name} vs ${right.name}: ${result.reason}, winner ${result.winner === null ? 'draw' : [left.name, right.name][result.winner]}, ${tl.duration.toFixed(1)}s`);
 
   const view = makeView(w, h);
